@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<title>ERP Inventory Control System</title>
+
+<style>
+
+body{
+font-family:Arial;
+margin:0;
+background:#f2f4f7;
+}
+
+header{
+background:#2c3e50;
+color:white;
+padding:15px;
+text-align:center;
+}
+
+nav{
+background:#34495e;
+padding:10px;
+text-align:center;
+display:none;
+}
+
+nav button{
+padding:10px 15px;
+margin:5px;
+background:#1abc9c;
+border:none;
+color:white;
+cursor:pointer;
+}
+
+.container{
+padding:20px;
+}
+
+.section{
+display:none;
+background:white;
+padding:20px;
+border-radius:5px;
+box-shadow:0 0 5px gray;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+margin-top:10px;
+}
+
+table,th,td{
+border:1px solid #ccc;
+}
+
+th{
+background:#2980b9;
+color:white;
+padding:10px;
+}
+
+td{
+padding:10px;
+text-align:center;
+}
+
+input,select{
+padding:8px;
+margin:5px;
+}
+
+.dashboard{
+display:flex;
+gap:20px;
+}
+
+.card{
+background:#3498db;
+color:white;
+padding:20px;
+width:200px;
+text-align:center;
+border-radius:5px;
+}
+
+#login{
+width:300px;
+margin:auto;
+margin-top:100px;
+text-align:center;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+<h1>Relational Inventory Control & Stock Tracking ERP</h1>
+</header>
+
+<!-- LOGIN MODULE -->
+
+<div id="login">
+
+<h2>Login</h2>
+
+<input type="text" id="username" placeholder="Username"><br>
+<input type="password" id="password" placeholder="Password"><br>
+
+<select id="role">
+<option>Admin</option>
+<option>Staff</option>
+</select><br>
+
+<button onclick="login()">Login</button>
+
+</div>
+
+<!-- NAVIGATION -->
+
+<nav id="menu">
+
+<button onclick="show('dashboard')">Dashboard</button>
+<button onclick="show('product')">Products</button>
+<button onclick="show('order')">Orders</button>
+<button onclick="show('report')">Reports</button>
+<button onclick="logout()">Logout</button>
+
+</nav>
+
+<div class="container">
+
+<!-- DASHBOARD -->
+
+<div id="dashboard" class="section">
+
+<h2>Dashboard Analytics</h2>
+
+<div class="dashboard">
+
+<div class="card">
+<h3>Total Products</h3>
+<p id="totalProducts">0</p>
+</div>
+
+<div class="card">
+<h3>Total Orders</h3>
+<p id="totalOrders">0</p>
+</div>
+
+<div class="card">
+<h3>Total Stock</h3>
+<p id="totalStock">0</p>
+</div>
+
+</div>
+
+</div>
+
+<!-- PRODUCT MODULE -->
+
+<div id="product" class="section">
+
+<h2>Product & Inventory Management</h2>
+
+<input type="text" id="pname" placeholder="Product Name">
+<input type="text" id="pcategory" placeholder="Category">
+<input type="number" id="pprice" placeholder="Price">
+<input type="number" id="pstock" placeholder="Quantity">
+
+<button onclick="addProduct()">Add Product</button>
+
+<h3>Product List</h3>
+<input type="text" id="search" placeholder="Search..." onkeyup="filterProducts()">
+
+<table id="productTable">
+
+<tr>
+<th>ID</th>
+<th>Name</th>
+<th>Category</th>
+<th>Price</th>
+<th>Stock</th>
+</tr>
+
+</table>
+<br><button onclick="downloadData()">Download Data</button>
+
+</div>
+
+<!-- ORDER MODULE -->
+
+<div id="order" class="section">
+
+<h2>Order & Billing Processing</h2>
+
+<select id="productSelect"></select>
+
+<input type="number" id="qty" placeholder="Quantity">
+
+<button onclick="createOrder()">Generate Invoice</button>
+
+<p id="bill"></p>
+
+</div>
+
+<!-- REPORT MODULE -->
+
+<div id="report" class="section">
+
+<h2>Reporting & Dashboard Analytics</h2>
+
+<p>Total Sales Orders: <span id="salesReport">0</span></p>
+
+<p>Available Stock: <span id="stockReport">0</span></p>
+
+</div>
+
+</div>
+
+<script>
+
+let products=JSON.parse(localStorage.getItem("products")) || []
+let orders=0
+
+function saveData(){localStorage.setItem("products", JSON.stringify(products));}
+
+function login(){
+
+let user=document.getElementById("username").value
+let pass=document.getElementById("password").value
+
+if((user=="admin" && pass=="123") || (user=="staff" && pass=="123")){
+
+document.getElementById("login").style.display="none"
+document.getElementById("menu").style.display="block"
+
+show("dashboard")
+
+}
+
+else{
+
+alert("Invalid Login")
+
+}
+
+}
+
+function logout(){
+
+location.reload()
+
+}
+
+function show(id){
+
+document.querySelectorAll(".section").forEach(sec=>{
+sec.style.display="none"
+})
+
+document.getElementById(id).style.display="block"
+
+}
+
+function addProduct(){
+
+let name=document.getElementById("pname").value
+let cat=document.getElementById("pcategory").value
+let price=parseFloat(document.getElementById("pprice").value)
+let stock=parseInt(document.getElementById("pstock").value)
+
+let id=products.length+1
+
+products.push({id,name,cat,price,stock})
+
+updateTable()
+updateSelect()
+updateDashboard()
+saveData()
+
+}
+
+function updateTable(){
+
+let table=document.getElementById("productTable")
+
+table.innerHTML=`
+<tr>
+<th>ID</th>
+<th>Name</th>
+<th>Category</th>
+<th>Price</th>
+<th>Stock</th>
+<th>Action</th>
+</tr>
+`
+
+products.forEach(p=>{
+
+table.innerHTML+=`
+<tr>
+<td>${p.id}</td>
+<td>${p.name}</td>
+<td>${p.cat}</td>
+<td>${p.price}</td>
+<td>${p.stock}</td>
+<td>
+<button onclick="deleteProduct(${p.id})" style="background:red;color:white;border:none;padding:5px;">Delete</button>
+</td>
+</tr>
+`
+
+})
+
+}
+
+function deleteProduct(id){
+
+products = products.filter(p => p.id !== id)
+
+products.forEach((p,index)=>{
+p.id = index + 1
+})
+
+updateTable()
+updateSelect()
+updateDashboard()
+saveData()
+
+}
+
+function old_updateTable_removed(){
+
+let table=document.getElementById("productTable")
+
+table.innerHTML=`
+<tr>
+<th>ID</th>
+<th>Name</th>
+<th>Category</th>
+<th>Price</th>
+<th>Stock</th>
+</tr>
+`
+
+products.forEach(p=>{
+
+table.innerHTML+=`
+<tr>
+<td>${p.id}</td>
+<td>${p.name}</td>
+<td>${p.cat}</td>
+<td>${p.price}</td>
+<td>${p.stock}</td>
+</tr>
+`
+
+})
+
+}
+
+function updateSelect(){
+
+let select=document.getElementById("productSelect")
+
+select.innerHTML=""
+
+products.forEach(p=>{
+select.innerHTML+=`<option value="${p.id}">${p.name}</option>`
+})
+
+}
+
+function createOrder(){
+
+let id=document.getElementById("productSelect").value
+let qty=parseInt(document.getElementById("qty").value)
+
+let product=products.find(p=>p.id==id)
+
+if(product.stock>=qty){
+
+let total=product.price*qty
+
+product.stock-=qty
+
+orders++
+
+document.getElementById("bill").innerHTML=
+"Invoice Generated | Total Amount: ₹"+total
+
+updateDashboard()
+
+}
+
+else{
+
+alert("Low Stock")
+
+}
+
+}
+
+function updateDashboard(){
+
+document.getElementById("totalProducts").innerText=products.length
+document.getElementById("totalOrders").innerText=orders
+
+let totalStock=0
+
+products.forEach(p=>{
+totalStock+=p.stock
+})
+
+document.getElementById("totalStock").innerText=totalStock
+document.getElementById("stockReport").innerText=totalStock
+document.getElementById("salesReport").innerText=orders
+
+}
+
+
+function filterProducts(){
+let search=document.getElementById("search").value.toLowerCase();
+let rows=document.querySelectorAll("#productTable tr");
+rows.forEach((row,i)=>{
+if(i===0) return;
+row.style.display=row.innerText.toLowerCase().includes(search)?"":"none";
+});
+}
+
+function downloadData(){
+let dataStr="data:text/json;charset=utf-8,"+encodeURIComponent(JSON.stringify(products));
+let a=document.createElement("a");
+a.href=dataStr;
+a.download="products.json";
+a.click();
+}
+
+// load data on start
+updateTable();
+updateSelect();
+updateDashboard();
+
+</script>
+
+
+</body>
+</html>
